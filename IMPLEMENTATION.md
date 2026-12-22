@@ -4,12 +4,17 @@ Voxis is a Windows tray app that reads an agent's response aloud and turns speec
 
 This plan replaces the Brief mode and microphone exclusions in `PLAN (1).md`. Read the full response in order. Do not summarize, paraphrase, select highlights, or refine dictated prompts. No hosted Voxis service, paid speech API, or LLM is required. Agents may still need internet access.
 
-Start with Phase 1. Complete each phase's checks before moving on. All integrations below are proposed until tested against an installed version.
+Start with Phase 1. Before moving on, run the [test checklist](TEST.md) for the current phase and all earlier phases. All integrations below are proposed until tested against an installed version.
 
 ## Phase 1 — Prove offline playback
 
+Initial setup and seven tests passed on Windows. Rerun the expanded suite and verify live playback before Phase 2.
+
+- [ ] Verify the draggable floating bar, collapse, hide, restore, pause, resume, stop, and replay during live speech.
+- [ ] With another window focused, verify Ctrl+Alt+S (stop), Ctrl+Alt+R (replay), and Ctrl+Alt+V (read clipboard). Check that Exit releases the shortcuts.
+
 - [ ] Set up Python, a virtual environment, PySide6, pytest, and directories for the app, adapters, and tests.
-- [ ] Define reply events with source, session, message ID, role, state, and text. Create a fake adapter and a recording test speaker.
+- [x] Define reply events with source, session, message ID, role, state, and text. Create a fake adapter and a recording test speaker.
 - [ ] Accept only completed assistant replies. Deduplicate automatic events by source, session, and message ID. Allow explicit replay.
 - [ ] Run Windows SAPI on a dedicated worker. Add tray controls for Play, Stop, Replay, and reading copied text on demand. Never monitor clipboard history.
 - [ ] Preserve all content, including code, errors, and questions. If a suspected credential is detected, block the entire reading and show a private warning.
@@ -17,6 +22,8 @@ Start with Phase 1. Complete each phase's checks before moving on. All integrati
 **Pass when** a partial reply, its final version, and a duplicate final produce exactly one speech request containing the full final text. Two distinct IDs with identical text produce two requests. With the network disconnected, verify that Stop interrupts a real Windows voice and Replay starts from the beginning.
 
 ## Phase 2 — Dictate a local draft
+
+Prototype implemented at the user's request while Phase 1 live checks remain open. Verify both phases using [TEST.md](TEST.md) before marking them complete.
 
 - [ ] Add an explicit microphone control and push-to-talk shortcut. Show when recording is active and provide Cancel.
 - [ ] Download a Faster Whisper model once and run transcription locally on CPU. Explain missing model or microphone access errors in the tray.

@@ -2,7 +2,50 @@
 
 Voxis is a planned Windows tray app for listening to AI replies and dictating prompts. The goal is to use one local voice engine across multiple AI tools while you work.
 
-**Project status — Planning.** This repository contains the design and implementation plan. There is no runnable app or installer yet. The first milestone is offline speech playback with Stop and Replay.
+**Project status — Phase 2 prototype, pending Windows verification.** The tray app includes playback and local dictation into an editable draft. Agent connections and direct prompt insertion are planned for later phases.
+
+## Try local dictation
+
+Exit any running Voxis instance from the tray. Use PowerShell in the project root with 64-bit Python 3.13. Run setup after dependency changes. Download the multilingual Faster Whisper base model once while online.
+
+```powershell
+.\setup.ps1
+.\.venv\Scripts\python.exe -m app.dictation
+.\.venv\Scripts\python.exe -m app
+```
+
+The last command starts the tray app and stays running. After the initial download to `.models/base`, transcription runs offline on CPU. The first draft can take longer while the model loads.
+
+1. Hold **Ctrl+Alt+M** until the recording indicator appears. Speak, then release the shortcut. Alternatively, click **Dictate a prompt** in the tray or the microphone on the playback bar, then click **Finish**.
+2. Recording stops automatically after two minutes. **Cancel** or Escape discards the recording or pending result. Starting dictation stops current speech.
+3. Review the transcript, edit it if needed, and click **Copy** to put the draft on the clipboard. Paste it yourself. **Discard** closes the preview without clearing text you already copied.
+
+If capture fails, check the Windows default microphone and desktop microphone permission. Capture uses mono 16 kHz audio in memory. No audio file is saved. Use the [phase checklist](TEST.md) to verify playback and dictation.
+
+## Run the playback demo
+
+Use Windows 11 with an installed desktop speech voice, a working audio output, and 64-bit Python 3.12 or 3.13 on PATH. From the project directory in PowerShell, run the setup script to create a virtual environment, install dependencies, and run the tests.
+
+```powershell
+.\setup.ps1
+.\.venv\Scripts\python.exe -m app --demo
+```
+
+After setup, disconnect the network to check offline playback. The demo sends a partial reply, a final reply, and a duplicate. Expect one reading. Right-click the speaker icon in the notification area, choose **Play sample**, then **Stop** mid-sentence. **Replay** should restart from the beginning.
+
+Omit `--demo` for a silent launch. **Read copied text** accesses the clipboard only when clicked. Use non-sensitive text. The credential check recognizes some common patterns and can miss others. **Exit** closes the app.
+
+## Playback controls
+
+The floating bar appears when speech starts and hides when it ends. Drag the waveform to move it. Use the arrow to collapse or expand it. The compact bar keeps Pause/Resume and Stop visible. The × hides the bar while speech continues. Choose **Show playback controls** in the tray to bring it back.
+
+| Global shortcut | Action |
+| --- | --- |
+| Ctrl + Alt + S | Stop speech and clear queued readings |
+| Ctrl + Alt + R | Replay the last requested text from the beginning |
+| Ctrl + Alt + V | Read the current clipboard text aloud |
+
+These shortcuts work while Voxis runs, including when another app has focus. The tray menu lists any shortcuts Windows could not register. Exit older Voxis instances before restarting.
 
 ## How you'll use Voxis
 
