@@ -8,12 +8,14 @@ from PySide6.QtWidgets import (
     QApplication, QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout,
 )
 
+from app.controls import PUSH_VK
 from app.dictation import LIMIT, Recorder, Transcriber, model_ready
+from app.insertion import focused_target, insert_text
 
 
 def chord_down():
     return all(ctypes.windll.user32.GetAsyncKeyState(key) & 0x8000
-               for key in (0x11, 0x12, ord("M")))
+               for key in (0x11, PUSH_VK))  # VK_CONTROL and VK_SPACE
 
 
 class Draft(QDialog):
@@ -28,6 +30,7 @@ class Draft(QDialog):
         self.transcribe = Transcriber()
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.job = None
+        self.target = None
         self.mode = "idle"
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
@@ -54,7 +57,7 @@ class Draft(QDialog):
             self.primary.setText("Copy")
             self.primary.setEnabled(bool(self.editor.toPlainText().strip()))
 
-    def start(self, held=False):
+    def start(self, held=False, direct=False):
         if self.mode != "idle":
             self.showNormal()
             self.raise_()
@@ -64,6 +67,13 @@ class Draft(QDialog):
         if not model_ready():
             self.notify("Model missing. Run python -m app.dictation in the Voxis environment.")
             return
+        self.direct = direct and held
+        self.target = focused_target() if self.direct else None
+        if held and not chord_down():
+            self.target = None
+            return
+        self.setWindowFlag(Qt.WindowDoesNotAcceptFocus, self.direct)
+        self.setAttribute(Qt.WA_ShowWithoutActivating, self.direct)
         self.stop_audio()
         self.held = held
         self.mode = "recording"
@@ -73,7 +83,12 @@ class Draft(QDialog):
         self.primary.setEnabled(True)
         self.status.setText("● Opening microphone…")
         self.adjustSize()
-        self.showNormal()
+        if self.direct:
+            area = QApplication.primaryScreen().availableGeometry()
+            self.move(area.right() - self.width() - 20, area.bottom() - self.height() - 20)
+            self.show()
+        else:
+            self.showNormal()
         try:
             self.recorder.start()
         except Exception:
@@ -84,6 +99,9 @@ class Draft(QDialog):
         self.tick()
 
     def tick(self):
+        if self.target and focused_target() != self.target:
+            # A switch invalidates this recording even if focus later returns.
+            self.target = None
         if self.mode == "recording":
             elapsed = int(monotonic() - self.started)
             if self.recorder.failed.is_set() or not self.recorder.stream.active:
@@ -91,7 +109,8 @@ class Draft(QDialog):
             elif elapsed >= LIMIT or (self.held and not chord_down()):
                 self.advance()
             else:
-                self.status.setText(f"● Recording   {elapsed // 60}:{elapsed % 60:02d} / 2:00")
+                destination = "cursor" if self.target else "preview"
+                self.status.setText(f"● Recording to {destination}   {elapsed // 60}:{elapsed % 60:02d} / 2:00")
         elif self.mode == "working" and self.job.done():
             self.timer.stop()
             try:
@@ -103,12 +122,23 @@ class Draft(QDialog):
             if not text:
                 self.fail("No speech detected. Try again.")
                 return
+            if self.target and insert_text(self.target, text):
+                self.reject()
+                return
+            self.target = None
+            if self.direct:
+                self.hide()
+                self.setWindowFlag(Qt.WindowDoesNotAcceptFocus, False)
+                self.setAttribute(Qt.WA_ShowWithoutActivating, False)
             self.mode = "preview"
-            self.status.setText("Review your draft")
+            self.status.setText("Check destination before copying" if self.direct else "Review your draft")
             self.cancel.setText("Discard")
             self.editor.setPlainText(text)
             self.editor.show()
             self.resize(460, 260)
+            if self.direct:
+                self.move(self.screen().availableGeometry().center() - self.rect().center())
+                self.showNormal()
             self.editor.setFocus()
 
     def advance(self):
@@ -128,6 +158,7 @@ class Draft(QDialog):
         self.notify(message)
 
     def reject(self):
+        self.target = None
         self.timer.stop()
         self.recorder.release()
         if self.job is not None:

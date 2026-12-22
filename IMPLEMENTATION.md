@@ -25,6 +25,8 @@ Initial setup and seven tests passed on Windows. Rerun the expanded suite and ve
 
 Prototype implemented at the user's request while Phase 1 live checks remain open. Verify both phases using [TEST.md](TEST.md) before marking them complete.
 
+- [ ] Verify direct typing with Ctrl+Space in Windows Terminal and an editable field. Check focus-change fallback, optional preview, cancellation, and no automatic submission. Agent-specific validation remains in Phase 4.
+
 - [ ] Add an explicit microphone control and push-to-talk shortcut. Show when recording is active and provide Cancel.
 - [ ] Download a Faster Whisper model once and run transcription locally on CPU. Explain missing model or microphone access errors in the tray.
 - [ ] Show the transcript in an editable preview. Allow copying or discarding it. Keep recordings temporary and release the microphone when recording ends.

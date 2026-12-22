@@ -48,12 +48,13 @@ def test_bar_lifecycle(app):
 
 def test_shortcut_conflict_dispatch_and_cleanup(app, monkeypatch):
     api = Mock()
-    api.RegisterHotKey.side_effect = [True, False]
+    api.RegisterHotKey.side_effect = [True, False, False]
     monkeypatch.setattr(ctypes, "windll", Mock(user32=api), raising=False)
     stop = Mock()
-    keys = Hotkeys({"S": stop, "V": Mock()})
+    keys = Hotkeys({"S": stop, "V": Mock(), "Ctrl+Space": Mock()})
     try:
-        assert keys.failed == ["Ctrl+Alt+V"]
+        assert keys.failed == ["Ctrl+Alt+V", "Ctrl+Space"]
+        api.RegisterHotKey.assert_any_call(None, 0x5602, 0x4002, 0x20)
         msg = MSG(message=0x0312, wParam=0x5600)
         keys.nativeEventFilter(b"windows_dispatcher_MSG", ctypes.addressof(msg))
         app.processEvents()

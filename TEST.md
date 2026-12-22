@@ -68,9 +68,11 @@ For each Stop check, listen for continuing speech and watch the bar. Stop should
 - [ ] **P1-20** Check `tests/test_controls.py` for a failed shortcut registration. The conflict is identified, working shortcuts still dispatch, and registered keys are released on close.
 - [ ] **P1-21** Exit during playback and repeat while paused. Speech, bar, and tray icon disappear. Relaunch and confirm shortcuts register again.
 
+- [ ] **P1-22** Launch from PowerShell and press Ctrl+C in that same tab with no selection. Repeat while speaking. Check that PowerShell returns, the tray icon disappears, and a fresh launch can register all shortcuts.
+
 ## Phase 2 — Local dictation
 
-Exit running instances, rerun setup, and use the [dictation instructions](README.md#try-local-dictation). Test P2-01 before downloading the model on a fresh installation. Use Ctrl+Alt+M for push-to-talk.
+Exit running instances, rerun setup, and use the [dictation instructions](README.md#try-local-dictation). Test P2-01 before downloading the model on a fresh installation. Use Ctrl+Space for push-to-talk.
 
 - [ ] **P2-01** Start without a model. Dictation explains how to obtain it. Playback remains usable.
 - [ ] **P2-02** Install the model, disconnect the network, and dictate “Create a folder named blue river” on CPU. An editable transcript appears without intentional rewriting or sending.
@@ -81,6 +83,9 @@ Exit running instances, rerun setup, and use the [dictation instructions](README
 - [ ] **P2-07** Record silence, then make two separate short recordings. No stale draft is reused and the microphone is released between attempts.
 - [ ] **P2-08** Start recording from the playback bar while speech is active. Playback stops. Leave capture running for two minutes. The mic releases automatically and the app processes the recording.
 - [ ] **P2-09** Cancel during transcription, then wait for the original job to finish. No preview reappears. Start a new recording and check that only its result appears.
+- [ ] **P2-10** In a separate idle Windows Terminal tab, hold Ctrl+Space, dictate a harmless phrase, then release both keys. Verify one insertion at the cursor, no Enter, no clipboard change and no preview. Repeat in an editable desktop field.
+- [ ] **P2-11** Change windows during capture, then return. Repeat during transcription. Expect preview only and no text in either window.
+- [ ] **P2-12** Disable direct mode in the tray and repeat the shortcut. Only the preview opens. Repeat with direct mode enabled in a password-marked test field using synthetic speech.
 
 ## Phase 3 — Local agent commands
 

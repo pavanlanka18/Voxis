@@ -7,6 +7,10 @@ from PySide6.QtWidgets import (
 )
 
 
+PUSH_KEY = "Ctrl+Space"
+PUSH_VK = 0x20  # VK_SPACE
+
+
 class Hotkeys(QAbstractNativeEventFilter):
     def __init__(self, callbacks):
         super().__init__()
@@ -14,11 +18,14 @@ class Hotkeys(QAbstractNativeEventFilter):
         self.failed = []
         self.api = ctypes.windll.user32
         for number, (key, callback) in enumerate(callbacks.items(), 0x5600):
-            # Register on the GUI thread with Ctrl + Alt and no key repeat.
-            if self.api.RegisterHotKey(None, number, 0x4003, ord(key)):
+            # MOD_NOREPEAT for every key. Only playback uses Ctrl+Alt.
+            push = key == PUSH_KEY
+            modifiers = 0x4002 if push else 0x4003
+            vk = PUSH_VK if push else ord(key)
+            if self.api.RegisterHotKey(None, number, modifiers, vk):
                 self.callbacks[number] = callback
             else:
-                self.failed.append("Ctrl+Alt+" + key)
+                self.failed.append(key if push else "Ctrl+Alt+" + key)
         QApplication.instance().installNativeEventFilter(self)
 
     def nativeEventFilter(self, event_type, message):
@@ -86,7 +93,7 @@ class PlaybackBar(QWidget):
         self.stop = button("\ue71a", "Stop (Ctrl+Alt+S)", stop)
         self.replay = button("\ue72c", "Replay (Ctrl+Alt+R)", replay)
         if dictate is not None:
-            self.mic = button("\ue720", "Dictate a prompt", dictate)
+            self.mic = button("\ue720", "Dictate into preview", dictate)
         self.fold = button("\ue76b", "Collapse", self.toggle_size)
         self.dismiss = button("\ue711", "Hide controls", self.hide)
         self.active = False

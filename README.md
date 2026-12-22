@@ -2,7 +2,7 @@
 
 Voxis is a planned Windows tray app for listening to AI replies and dictating prompts. The goal is to use one local voice engine across multiple AI tools while you work.
 
-**Project status — Phase 2 prototype, pending Windows verification.** The tray app includes playback and local dictation into an editable draft. Agent connections and direct prompt insertion are planned for later phases.
+**Project status — Phase 2 prototype, pending Windows verification.** The tray app supports playback, direct dictation into compatible Windows inputs, and editable previews. Agent connections are planned for later phases.
 
 ## Try local dictation
 
@@ -16,9 +16,13 @@ Exit any running Voxis instance from the tray. Use PowerShell in the project roo
 
 The last command starts the tray app and stays running. After the initial download to `.models/base`, transcription runs offline on CPU. The first draft can take longer while the model loads.
 
-1. Hold **Ctrl+Alt+M** until the recording indicator appears. Speak, then release the shortcut. Alternatively, click **Dictate a prompt** in the tray or the microphone on the playback bar, then click **Finish**.
-2. Recording stops automatically after two minutes. **Cancel** or Escape discards the recording or pending result. Starting dictation stops current speech.
-3. Review the transcript, edit it if needed, and click **Copy** to put the draft on the clipboard. Paste it yourself. **Discard** closes the preview without clearing text you already copied.
+To quit Voxis, press **Ctrl+C** in the PowerShell tab that launched it with no terminal text selected, or choose **Exit** in the tray. **Stop** only ends speech. If transcription is running, the process may take a moment to finish the current model operation.
+
+1. Focus an editable field or an idle terminal prompt in another tab. Hold **Ctrl+Space**, wait for the indicator, speak, and release both keys. Leave the cursor in place until transcription finishes.
+2. **Recording to cursor** requests direct typing. Voxis sends printable Unicode text without pressing Enter or touching the clipboard. **Recording to preview** opens an editable draft. Click **Cancel** to discard a recording or pending result. Recording stops after two minutes.
+3. For preview only, uncheck **Type at cursor on Ctrl+Space** in the tray for this session. The tray's **Dictate into preview** and the playback microphone always use preview. Choose **Finish**, edit the text, then **Copy** or **Discard**.
+
+Voxis checks Windows UI Automation focus during capture and again before typing. Detected focus changes, inaccessible fields, password controls, and rejected input fall back to preview. Check for partial text before pasting. Some apps ignore simulated input even when Windows accepts it. Focus checks cannot detect every cursor move or a terminal's internal mode. Use direct mode only at an editable prompt, never in a password prompt or an app that runs single-key commands.
 
 If capture fails, check the Windows default microphone and desktop microphone permission. Capture uses mono 16 kHz audio in memory. No audio file is saved. Use the [phase checklist](TEST.md) to verify playback and dictation.
 
@@ -44,6 +48,7 @@ The floating bar appears when speech starts and hides when it ends. Drag the wav
 | Ctrl + Alt + S | Stop speech and clear queued readings |
 | Ctrl + Alt + R | Replay the last requested text from the beginning |
 | Ctrl + Alt + V | Read the current clipboard text aloud |
+| Hold Ctrl+Space | Dictate to the cursor or preview |
 
 These shortcuts work while Voxis runs, including when another app has focus. The tray menu lists any shortcuts Windows could not register. Exit older Voxis instances before restarting.
 

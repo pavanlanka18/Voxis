@@ -10,6 +10,16 @@ from PySide6.QtWidgets import QApplication
 from app import draft
 
 
+def test_hold_ctrl_space(monkeypatch):
+    api = Mock()
+    monkeypatch.setattr(draft.ctypes, "windll", Mock(user32=api), raising=False)
+    api.GetAsyncKeyState.side_effect = [0x8000, 0x8000, 0x8000, 1, 0]
+    assert draft.chord_down()
+    assert not draft.chord_down()
+    assert not draft.chord_down()
+    assert [call.args[0] for call in api.GetAsyncKeyState.call_args_list] == [17, 32, 17, 32, 17]
+
+
 @pytest.fixture
 def dialog(monkeypatch):
     app = QApplication.instance() or QApplication([])
@@ -85,3 +95,31 @@ def test_empty_result(dialog):
     dialog.tick()
     assert dialog.mode == "idle"
     dialog.notify.assert_called_once()
+
+
+@pytest.mark.parametrize("change", ["none", "switch", "unknown", "rejected"])
+def test_direct_or_fallback(dialog, monkeypatch, change):
+    focus = Mock(return_value=None if change == "unknown" else "terminal")
+    send = Mock(return_value=change != "rejected")
+    monkeypatch.setattr(draft, "focused_target", focus)
+    monkeypatch.setattr(draft, "insert_text", send)
+    monkeypatch.setattr(draft, "chord_down", lambda: True)
+    dialog.start(held=True, direct=True)
+    if change == "switch":
+        focus.return_value = "other"
+        dialog.tick()
+        focus.return_value = "terminal"
+    monkeypatch.setattr(draft, "chord_down", lambda: False)
+    dialog.tick()
+    dialog.job.result(timeout=2)
+    dialog.tick()
+    if change in ("switch", "unknown"):
+        send.assert_not_called()
+    else:
+        send.assert_called_once_with("terminal", "Create a blue folder.")
+    if change == "none":
+        assert dialog.mode == "idle"
+        assert not dialog.isVisible()
+    else:
+        assert dialog.mode == "preview"
+        assert dialog.editor.toPlainText() == "Create a blue folder."
