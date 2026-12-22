@@ -9,6 +9,7 @@ from adapters.codex import CodexMonitor
 from app.bridge import Bridge, tray_action
 from app.controls import Hotkeys, PlaybackBar, PUSH_KEY
 from app.draft import Draft
+from app.launch import instance
 from app.playback import Playback
 from app.speech import SpeechWorker
 
@@ -42,6 +43,10 @@ def run_event_loop(app):
 
 
 def main():
+    guard = instance("tray")
+    if guard is None:
+        print("Voxis is already running in the system tray.")
+        return 0
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     if not QSystemTrayIcon.isSystemTrayAvailable():
@@ -108,6 +113,10 @@ def main():
     show_count(0)
 
     def handle(command, text):
+        if command == "exit":
+            # Allow the pipe to acknowledge the request before Qt tears it down.
+            QTimer.singleShot(100, app.quit)
+            return "Exiting"
         if command in ("codex_start", "codex_off"):
             return monitor.command(command, text)
         if command in ("stop", "off"):
@@ -129,6 +138,8 @@ def main():
         draft.start(held=True, direct=direct.isChecked())
 
     keys = Hotkeys({"S": stop, "R": replay, "V": read, PUSH_KEY: push_to_talk})
+    if PUSH_KEY in keys.failed and instance("shortcut") is None:
+        keys.failed.remove(PUSH_KEY)
     draft.escape = lambda active: keys.cancel_during_recording(draft.reject if active else None)
     if keys.failed:
         menu.addAction("Unavailable shortcuts — " + ", ".join(keys.failed)).setEnabled(False)

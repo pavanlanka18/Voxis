@@ -36,6 +36,8 @@ Use synthetic inputs only. Keep actual credentials, private text, transcripts, a
 
 ## Phase 1 — Offline speech and controls
 
+- [ ] **P1-LAUNCH** Install the shortcut listener, exit Voxis and hold Ctrl+Space until recording starts. Release early in a separate trial and verify the mic stays closed. Open Voxis twice via `$voxis` and verify one tray icon, no recording and no automatic reading. Repeat after Windows sign-in. Removing the shortcut should stop the listener.
+
 ### Startup and content
 
 - [ ] **P1-01** Run the full suite. All collected tests pass. Review any skips against this phase.
@@ -105,6 +107,8 @@ Run `.\.venv\Scripts\python.exe -m pytest -v tests/test_mcp.py` for the isolated
 - [ ] **P3-09** Stop the tray app, then request playback. The client reports unavailability without hanging. Reconnect after restart and verify a new request succeeds.
 
 ## Phase 4 — Real agent integrations
+
+- [ ] **P4-EXIT** Run `$voxis exit` with the tray open. Check that the tray closes. Run `$voxis terminate` again and verify it stays closed. Reopen with Ctrl+Space or `$voxis` and confirm agent microphone access defaults to off.
 
 - [ ] **P4-AUTO** In thread A run `$voxis start`. Check the active count. Only subsequent completed replies should play. Leave B off, then enable B. Use ten replies per thread, including repeated text with distinct IDs. Test Skip, Stop, cancellation, off in A, then disable all from the tray. Check no previous history plays after re-enabling.
 

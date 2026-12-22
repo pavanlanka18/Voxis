@@ -52,8 +52,8 @@ class Bridge(QLocalServer):
             if not isinstance(msg, dict) or set(msg) != {"action", "text"}:
                 raise ValueError
             action, text = msg["action"], msg["text"]
-            if action not in ("read", "listen", "stop", "off", "ping",
-                              "codex_start", "codex_off", "dictation_mode") or not isinstance(text, str):
+            if action not in ("read", "listen", "stop", "off", "ping", "push",
+                              "codex_start", "codex_off", "dictation_mode", "exit") or not isinstance(text, str):
                 raise ValueError
             result = self.handle(action, text)
         except Exception:
@@ -88,6 +88,14 @@ def tray_action(action, text, playback, draft, mic_allowed, *, direct=False):
         return "Ready"
     if action == "dictation_mode":
         return "Direct" if direct else "Preview"
+    if action == "push":
+        import win32gui
+        from app.draft import chord_down
+
+        if not chord_down() or str(win32gui.GetForegroundWindow()) != text:
+            return "Ready. Hold Ctrl+Space again."
+        draft.start(held=True, direct=direct)
+        return "Recording" if draft.mode == "recording" else "Recording unavailable."
     if action == "read":
         try:
             playback.read(text)

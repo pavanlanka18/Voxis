@@ -3,10 +3,11 @@ from mcp.server.fastmcp import FastMCP
 from PySide6.QtCore import QCoreApplication
 
 from app.bridge import request
+from app.launch import wake
 from app.playback import SENSITIVE
 
 
-def build_server(send=request):
+def build_server(send=wake):
     server = FastMCP("Voxis", log_level="ERROR")
     automatic = False
     latest = None

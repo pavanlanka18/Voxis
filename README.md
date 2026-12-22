@@ -4,12 +4,20 @@ Voxis is a planned Windows tray app for listening to AI replies and dictating pr
 
 **Project status — Phase 4.3.** Codex CLI supports opt-in automatic reading, on-demand reading, and voice controls. Restart the tray app and update the skill when upgrading from Phase 4.2.
 
+## Start Voxis on demand
+
+After setup, run `.\tools\shortcut.ps1` once in PowerShell. It starts a small Ctrl+Space listener and adds a shortcut to the current user's Windows Startup folder. The listener does not load the speech model or open the microphone. The full tray app starts when you hold Ctrl+Space. Keep holding the keys until the recording indicator appears, then speak. If you release early or switch windows during launch, hold the shortcut again in the intended window.
+
+Tray Exit closes the app and leaves the listener available. Run `.\tools\shortcut.ps1 -Remove` to stop the listener and remove its sign-in shortcut. Restart the tray to use its standalone shortcut registration. An existing program that owns Ctrl+Space can prevent registration.
+
 ## Use Voxis in Codex CLI
 
 After [connecting MCP](#connect-codex-cli-to-voxis), run `.\tools\install_skill.ps1` in PowerShell from this repository. The installer copies the skill to `~/.agents/skills/voxis` and points its reader at this checkout. Rerun it after moving the repository or editing the skill. Start a new Codex CLI session and check `/skills` for Voxis. Use the [Codex skill syntax](https://developers.openai.com/codex/skills/) below.
 
 | Inside Codex | Expected action |
 | --- | --- |
+| `$voxis` | Open the tray or confirm it is ready. No recording or automatic reading starts. |
+| `$voxis exit` or `$voxis terminate` | Close the tray, cancel recording, discard the draft and stop all reading. Ctrl+Space can still wake Voxis. |
 | `$voxis read this for me` | Queue the immediately preceding completed answer, including code and questions. |
 | `$voxis listen` | Keep the prompt focused as words appear. Click **■** to finish hands-free dictation. |
 | `$voxis start` | Watch this Codex thread for new completed replies. Existing history and the activation turn stay silent. |
@@ -28,7 +36,7 @@ To uninstall the skill, remove only the generated `~/.agents/skills/voxis` direc
 
 ## Connect Codex CLI to Voxis
 
-Exit the old tray app, run `.\setup.ps1` from the repository root, and start `.\.venv\Scripts\python.exe -m app`. Keep that terminal open. In another PowerShell tab at the same project root, register the server once:
+Run `.\setup.ps1` from the repository root and register the server once. New Codex sessions can start the tray on demand. Agent microphone access still requires explicit tray permission after each launch.
 
 ```powershell
 $python = (Resolve-Path .\.venv\Scripts\python.exe).Path

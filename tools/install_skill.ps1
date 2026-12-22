@@ -18,7 +18,7 @@ $command = "& '" + $python.Replace("'","''") + "' '" + $reader.Replace("'","''")
 Set-Content -LiteralPath $launcher -Encoding UTF8 -Value @($marker, $command, 'exit $LASTEXITCODE')
 $control = (Resolve-Path "$root\codex_control.py").Path
 $command = "& '" + $python.Replace("'","''") + "' '" + $control.Replace("'","''") + "'"
-foreach ($mode in 'start','off') {
+foreach ($mode in 'open','start','off','exit','terminate') {
     Set-Content -LiteralPath "$target\$mode.ps1" -Encoding UTF8 -Value @($marker, "$command $mode", 'exit $LASTEXITCODE')
 }
 Write-Output "Installed Voxis skill at $target"

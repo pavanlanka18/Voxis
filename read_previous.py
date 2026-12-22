@@ -4,7 +4,7 @@ import sys
 
 from PySide6.QtCore import QCoreApplication
 
-from app.bridge import request
+from app.launch import wake
 from tools.codex_rpc import run
 
 
@@ -41,7 +41,7 @@ def main():
         text = run(resolve)
         if not text:
             sys.exit("No unambiguous previous completed reply. Use manual reading.")
-        result = request("read", text)
+        result = wake("read", text)
     except Exception:
         sys.exit("Cannot verify this Codex reply or reach Voxis. Use manual reading.")
     if result != "Queued":
