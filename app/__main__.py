@@ -5,6 +5,7 @@ from PySide6.QtCore import QObject, Signal, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QMenu, QStyle, QSystemTrayIcon
 
 from adapters.demo import events, SAMPLE
+from adapters.codex import CodexMonitor
 from app.bridge import Bridge, tray_action
 from app.controls import Hotkeys, PlaybackBar, PUSH_KEY
 from app.draft import Draft
@@ -78,19 +79,46 @@ def main():
     action("Play sample", lambda: playback.read(SAMPLE))
     read = action("Read copied text\tCtrl+Alt+V", lambda: playback.read(app.clipboard().text()))
     pause = action("Pause / Resume", worker.toggle_pause)
-    stop = action("Stop\tCtrl+Alt+S", worker.stop)
+    def stop_all():
+        monitor.pending.clear()
+        worker.stop()
+
+    stop = action("Stop\tCtrl+Alt+S", stop_all)
+    action("Skip current reading", worker.skip)
     replay = action("Replay\tCtrl+Alt+R", playback.replay)
-    draft = Draft(worker.stop, lambda message: tray.showMessage("Voxis", message))
+    draft = Draft(stop_all, lambda message: tray.showMessage("Voxis", message))
+    draft.pool.submit(draft.transcribe.preload)
+    english = menu.addAction("Faster live dictation (English only)")
+    english.setCheckable(True)
+    english.toggled.connect(draft.set_english)
     microphone = menu.addAction("Allow agents to start dictation")
     microphone.setCheckable(True)
-    bridge = Bridge(lambda command, text: tray_action(
-        command, text, playback, draft, microphone.isChecked))
+    direct = menu.addAction(f"Type at cursor ({PUSH_KEY} and agent dictation)")
+    direct.setCheckable(True)
+    direct.setChecked(True)
+
+    def show_count(count):
+        disable.setEnabled(bool(count))
+        disable.setText(f"Disable Codex reading ({count} active)")
+
+    monitor = CodexMonitor(playback, show_count, lambda msg: tray.showMessage("Voxis", msg))
+    disable = menu.addAction("Disable Codex reading")
+    disable.triggered.connect(monitor.close)
+    disable.triggered.connect(worker.stop)
+    show_count(0)
+
+    def handle(command, text):
+        if command in ("codex_start", "codex_off"):
+            return monitor.command(command, text)
+        if command in ("stop", "off"):
+            monitor.pending.clear()
+        return tray_action(command, text, playback, draft, microphone.isChecked,
+                           direct=direct.isChecked())
+
+    bridge = Bridge(handle)
     if not bridge.isListening():
         microphone.setEnabled(False)
         menu.addAction("Agent connection unavailable").setEnabled(False)
-    direct = menu.addAction(f"Type at cursor on {PUSH_KEY}")
-    direct.setCheckable(True)
-    direct.setChecked(True)
     dictate = action("Dictate into preview", draft.start)
     bar = PlaybackBar(pause, stop, replay, dictate)
     restore = menu.addAction("Show playback controls")
@@ -101,6 +129,7 @@ def main():
         draft.start(held=True, direct=direct.isChecked())
 
     keys = Hotkeys({"S": stop, "R": replay, "V": read, PUSH_KEY: push_to_talk})
+    draft.escape = lambda active: keys.cancel_during_recording(draft.reject if active else None)
     if keys.failed:
         menu.addAction("Unavailable shortcuts — " + ", ".join(keys.failed)).setEnabled(False)
     menu.addSeparator()
@@ -110,6 +139,7 @@ def main():
     tray.show()
     app.aboutToQuit.connect(keys.close)
     app.aboutToQuit.connect(bridge.close)
+    app.aboutToQuit.connect(monitor.close)
     app.aboutToQuit.connect(tray.hide)
     app.aboutToQuit.connect(draft.shutdown)
     app.aboutToQuit.connect(worker.close)

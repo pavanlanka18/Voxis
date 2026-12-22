@@ -16,18 +16,24 @@ class Recorder:
     def __init__(self):
         self.stream = None
         self.frames = []
+        self.samples = 0
+        self.level = 0
         self.failed = Event()
 
     def start(self):
         import sounddevice as sd
 
         self.frames.clear()
+        self.samples = 0
+        self.level = 0
         self.failed.clear()
 
         def capture(data, count, timing, status):
             if status.input_overflow:
                 self.failed.set()
             self.frames.append(data.copy())
+            self.samples += count
+            self.level = min(1.0, float(abs(data).max()) * 8)
 
         self.stream = sd.InputStream(samplerate=RATE, channels=1, dtype="float32",
                                      callback=capture)
@@ -47,18 +53,23 @@ class Transcriber:
     def __init__(self):
         self.model = None
 
-    def __call__(self, frames, cancelled):
-        import numpy as np
-
-        if not frames or cancelled.is_set():
-            return ""
-        audio = np.concatenate(frames).reshape(-1)
-        if self.model is None:
+    def preload(self):
+        if self.model is None and model_ready():
             from faster_whisper import WhisperModel
             self.model = WhisperModel(str(MODEL), device="cpu", compute_type="int8",
                                       local_files_only=True)
+
+    def __call__(self, frames, cancelled, *, live=None, final=True):
+        import numpy as np
+
+        if cancelled.is_set() or (not frames and live is None):
+            return ""
+        audio = np.concatenate(frames).reshape(-1) if frames else np.empty(0, dtype="float32")
+        self.preload()
         if cancelled.is_set():
             return ""
+        if live is not None:
+            return live.decode(self.model, audio, final, cancelled)
         segments, _ = self.model.transcribe(audio, vad_filter=True)
         parts = []
         for segment in segments:

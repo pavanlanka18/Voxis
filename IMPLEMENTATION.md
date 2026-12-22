@@ -53,6 +53,14 @@ Prototype implemented at the user's request while Phase 1 live checks remain ope
 
 ## Phase 4 — Connect real agents and insert prompts
 
+- [ ] 4.3.1 Verify live dictation on physical Windows inputs with Ctrl+Space and hands-free recording. Synthetic SAPI audio and simulated typing have separate tests.
+
+- [x] 4.3 Implement opt-in Codex monitoring via thread/turns/list, final-answer filtering, deduplication, tray controls and Skip. Tested with Codex CLI 0.179.0 on Windows. Two-session fixtures are separate from the live ten-reply acceptance test.
+
+- [x] 4.2 Install and discover the Codex CLI Voxis skill, resolve the current thread's previous final answer on demand, and map controls to MCP. Use `$voxis` in Codex CLI. Natural-language selection and audible playback need interactive verification.
+
+- [x] 4.1 Register Voxis in Codex CLI and verify an explicit reply and read request through the live tray connection. Tested on Windows with Codex CLI 0.179.0 using `tools/check_codex.py`. The tray acknowledged the queue request. Audible output and automatic capture require separate checks.
+
 - [ ] Start with Codex CLI. Check the installed version for skills, commands, completion events, and input editing support. Test a natural request such as “Call Voxis to read this” where tool invocation is supported.
 - [ ] Add ChatGPT Web through an extension restricted to an explicitly enabled tab and a trusted native messaging host. Verify how the page identifies authorship and completion.
 - [ ] Resolve the original reply directly from the approved source. Never ask a model to reconstruct it. If reliable access is unavailable, offer manual reading of copied text.

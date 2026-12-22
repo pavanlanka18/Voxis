@@ -16,6 +16,9 @@ class SpeechWorker:
     def stop(self):
         self.commands.put(("stop", None))
 
+    def skip(self):
+        self.commands.put(("skip", None))
+
     def toggle_pause(self):
         self.commands.put(("pause", None))
 
@@ -74,7 +77,10 @@ class SpeechWorker:
                     paused = not paused
                     self.status("Paused" if paused else "Speaking")
             else:
-                pending.clear()
+                if action != "skip":
+                    pending.clear()
+                elif not active and pending:
+                    pending.popleft()
                 if active:
                     # Send a nonempty silent utterance with SAPI's purge flag.
                     voice.Speak(" ", 1 | 2 | 16)

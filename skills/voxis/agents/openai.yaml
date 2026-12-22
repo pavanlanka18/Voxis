@@ -1,0 +1,4 @@
+interface:
+  display_name: "Voxis"
+  short_description: "Read Codex replies and control local dictation"
+  default_prompt: "Use $voxis to read the previous completed reply aloud."

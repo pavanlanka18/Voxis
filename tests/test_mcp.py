@@ -95,10 +95,14 @@ def test_session_isolation():
 
 def test_opt_in_and_off():
     draft = SimpleNamespace(mode="idle")
-    draft.start = lambda: setattr(draft, "mode", "recording")
+    draft.start = Mock(side_effect=lambda **kwargs: setattr(draft, "mode", "recording"))
     draft.reject = lambda: setattr(draft, "mode", "idle")
     playback = Playback(Mock())
+    assert tray_action("dictation_mode", "", playback, draft, lambda: False, direct=True) == "Direct"
+    assert tray_action("dictation_mode", "", playback, draft, lambda: False) == "Preview"
+    draft.start.assert_not_called()
     assert tray_action("listen", "", playback, draft, lambda: True) == "Recording"
+    draft.start.assert_called_once_with(direct=False)
     tray_action("off", "", playback, draft, lambda: True)
     assert draft.mode == "idle"
     playback.speaker.stop.assert_called_once()

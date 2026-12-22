@@ -52,7 +52,8 @@ class Bridge(QLocalServer):
             if not isinstance(msg, dict) or set(msg) != {"action", "text"}:
                 raise ValueError
             action, text = msg["action"], msg["text"]
-            if action not in ("read", "listen", "stop", "off", "ping") or not isinstance(text, str):
+            if action not in ("read", "listen", "stop", "off", "ping",
+                              "codex_start", "codex_off", "dictation_mode") or not isinstance(text, str):
                 raise ValueError
             result = self.handle(action, text)
         except Exception:
@@ -82,9 +83,11 @@ def request(action, text="", name=None):
         socket.abort()
 
 
-def tray_action(action, text, playback, draft, mic_allowed):
+def tray_action(action, text, playback, draft, mic_allowed, *, direct=False):
     if action == "ping":
         return "Ready"
+    if action == "dictation_mode":
+        return "Direct" if direct else "Preview"
     if action == "read":
         try:
             playback.read(text)
@@ -96,10 +99,12 @@ def tray_action(action, text, playback, draft, mic_allowed):
             return "Enable agent microphone access in the Voxis tray first."
         if draft.mode != "idle":
             return "Dictation or preview already open."
-        draft.start()
+        draft.start(direct=direct)
         return "Recording" if draft.mode == "recording" else "Microphone unavailable."
     if action in ("stop", "off"):
         playback.speaker.stop()
+        if action == "stop" and draft.mode == "recording":
+            draft.advance()
         if action == "off" and draft.mode in ("recording", "working"):
             draft.reject()
         return "Stop requested"

@@ -28,6 +28,16 @@ class Hotkeys(QAbstractNativeEventFilter):
                 self.failed.append(key if push else "Ctrl+Alt+" + key)
         QApplication.instance().installNativeEventFilter(self)
 
+    def cancel_during_recording(self, callback):
+        # Only claim Escape while a recording or its final decode is active.
+        number = 0x5700
+        if callback and number not in self.callbacks:
+            if self.api.RegisterHotKey(None, number, 0x4000, 0x1B):
+                self.callbacks[number] = callback
+        elif not callback and number in self.callbacks:
+            self.api.UnregisterHotKey(None, number)
+            del self.callbacks[number]
+
     def nativeEventFilter(self, event_type, message):
         if bytes(event_type) in (b"windows_dispatcher_MSG", b"windows_generic_MSG"):
             msg = MSG.from_address(int(message))

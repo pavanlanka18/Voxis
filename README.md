@@ -2,7 +2,29 @@
 
 Voxis is a planned Windows tray app for listening to AI replies and dictating prompts. The goal is to use one local voice engine across multiple AI tools while you work.
 
-**Project status — Phase 3 local MCP prototype.** The tray app supports playback, dictation, and local tool calls. Automatic extraction of replies from real agents is still pending.
+**Project status — Phase 4.3.** Codex CLI supports opt-in automatic reading, on-demand reading, and voice controls. Restart the tray app and update the skill when upgrading from Phase 4.2.
+
+## Use Voxis in Codex CLI
+
+After [connecting MCP](#connect-codex-cli-to-voxis), run `.\tools\install_skill.ps1` in PowerShell from this repository. The installer copies the skill to `~/.agents/skills/voxis` and points its reader at this checkout. Rerun it after moving the repository or editing the skill. Start a new Codex CLI session and check `/skills` for Voxis. Use the [Codex skill syntax](https://developers.openai.com/codex/skills/) below.
+
+| Inside Codex | Expected action |
+| --- | --- |
+| `$voxis read this for me` | Queue the immediately preceding completed answer, including code and questions. |
+| `$voxis listen` | Keep the prompt focused as words appear. Click **■** to finish hands-free dictation. |
+| `$voxis start` | Watch this Codex thread for new completed replies. Existing history and the activation turn stay silent. |
+| `$voxis stop` | Finish dictation and stop shared playback. New completed replies can still play. |
+| `$voxis off` | Disable this thread's automatic reading, stop shared playback and cancel recording. |
+
+The tray shows the count of active Codex threads. **Skip current reading** advances to the next queued reply. **Disable Codex reading** disconnects all monitored threads and stops speech. Exit clears all subscriptions. Closing a Codex tab alone does not unsubscribe a thread. Use off before closing it.
+
+Each enabled thread runs one local Codex app-server process. Voxis checks turn metadata about once a second and loads recent items when a new completion appears. Only unambiguous final answers play. When several threads are active, Voxis groups arrivals for about a second and orders them by completion timestamp within that group. If a thread loses its history boundary or the connection fails, restart reading with `$voxis start`. The raw MCP tool `voxis_start` alone still only handles supplied replies.
+
+Natural requests such as “Voxis, read your previous reply” can also select the skill. Explicit selection is more reliable. No custom `/voxis` slash command is registered.
+
+The reader uses the shell's current Codex thread ID and the local Codex app-server. It requests two turns, selects a single final assistant answer from the preceding completed turn and sends it directly to the tray. It does not print the reply or ask a model to reproduce it. If shell access, history, or completion markers are unavailable, copy the intended text and press Ctrl+Alt+V. A second read request refers to the newest preceding turn, which may now be a confirmation.
+
+To uninstall the skill, remove only the generated `~/.agents/skills/voxis` directory. MCP registration is separate.
 
 ## Connect Codex CLI to Voxis
 
@@ -15,15 +37,15 @@ codex mcp add voxis -- $python $server
 codex mcp list
 ```
 
-Start a new Codex session. For a synthetic smoke test, ask it to call `voxis_reply` with message ID `demo-1` and text `Voxis is connected.`, then call `voxis_read`. To unregister, run `codex mcp remove voxis`.
+Start a new Codex session to pick up a new registration. To test the connection from PowerShell without a model turn, run `.\.venv\Scripts\python.exe tools\check_codex.py` with the tray open. The check uses the experimental Codex app-server API in an ephemeral thread. It verifies that the thread starts empty, supplies a synthetic reply, and checks that Voxis queues it. Listen for “Voxis is connected to Codex.” A queued result alone cannot verify speaker output. To unregister, run `codex mcp remove voxis`.
 
 | MCP tool | Behavior |
 | --- | --- |
 | `voxis_reply(message_id, text)` | Accept an exact completed assistant reply from the client. Keep only the latest text and deduplicate IDs. |
 | `voxis_read(message_id?)` | Read that reply again. Missing or mismatched references stay silent. |
 | `voxis_start()` | Read future replies supplied by this client automatically. |
-| `voxis_stop()` | Stop desktop playback and clear the shared queue. |
-| `voxis_listen()` | Start visible local preview dictation only after **Allow agents to start dictation** is checked in the tray. The transcript stays local. |
+| `voxis_stop()` | Finish dictation, stop playback and clear the shared queue. |
+| `voxis_listen()` | Requires **Allow agents to start dictation**. Uses the same live typing setting as Ctrl+Space. The MCP result contains no transcript. |
 | `voxis_off()` | Disable automatic reading for this connection, forget its last reply, and stop shared playback and active capture. |
 
 Use one stdio server process per conversation. Clients sharing a process share its latest reply and automatic reading setting. The named pipe is restricted to the current Windows user. Only enable microphone access when you trust local clients. The tray permission resets on exit.
@@ -40,15 +62,17 @@ Exit any running Voxis instance from the tray. Use PowerShell in the project roo
 .\.venv\Scripts\python.exe -m app
 ```
 
-The last command starts the tray app and stays running. After the initial download to `.models/base`, transcription runs offline on CPU. The first draft can take longer while the model loads.
+The last command starts the tray app and stays running. After the initial download to `.models/base`, transcription runs offline on CPU. Voxis preloads the model at startup without recording. To skip language detection for English speech, check **Faster live dictation (English only)** in the tray before recording. This setting resets on exit.
 
 To quit Voxis, press **Ctrl+C** in the PowerShell tab that launched it with no terminal text selected, or choose **Exit** in the tray. **Stop** only ends speech. If transcription is running, the process may take a moment to finish the current model operation.
 
 1. Focus an editable field or an idle terminal prompt in another tab. Hold **Ctrl+Space**, wait for the indicator, speak, and release both keys. Leave the cursor in place until transcription finishes.
-2. **Recording to cursor** requests direct typing. Voxis sends printable Unicode text without pressing Enter or touching the clipboard. **Recording to preview** opens an editable draft. Click **Cancel** to discard a recording or pending result. Recording stops after two minutes.
-3. For preview only, uncheck **Type at cursor on Ctrl+Space** in the tray for this session. The tray's **Dictate into preview** and the playback microphone always use preview. Choose **Finish**, edit the text, then **Copy** or **Discard**.
+2. **Live** appends confirmed phrases while you speak. Voxis starts decoding after 650 ms of audio. High-confidence words followed by a pause can appear on the first pass. Other words wait for agreement between overlapping transcriptions. Release the shortcut or click **■** to finish pending words. Voxis never presses Enter or copies live text. **×** or Escape cancels pending words and leaves inserted text intact. Recording stops after two minutes.
+3. For preview only, uncheck **Type at cursor (Ctrl+Space and agent dictation)** in the tray for this session. The tray's **Dictate into preview** and the playback microphone always use preview. Choose **Finish**, edit the text, then **Copy** or **Discard**.
 
 Voxis checks Windows UI Automation focus during capture and again before typing. Detected focus changes, inaccessible fields, password controls, and rejected input fall back to preview. Check for partial text before pasting. Some apps ignore simulated input even when Windows accepts it. Focus checks cannot detect every cursor move or a terminal's internal mode. Use direct mode only at an editable prompt, never in a password prompt or an app that runs single-key commands.
+
+If focus changes, remaining words go to preview. Avoid editing until the indicator disappears. Run the offline synthetic check with `.\.venv\Scripts\python.exe -m tools.check_stream`.
 
 If capture fails, check the Windows default microphone and desktop microphone permission. Capture uses mono 16 kHz audio in memory. No audio file is saved. Use the [phase checklist](TEST.md) to verify playback and dictation.
 

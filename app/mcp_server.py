@@ -50,12 +50,12 @@ def build_server(send=request):
 
     @server.tool()
     async def voxis_stop() -> str:
-        """Stop current desktop playback and clear the speech queue."""
+        """Finish active dictation, stop desktop playback and clear the speech queue."""
         return send("stop")
 
     @server.tool()
     async def voxis_listen() -> str:
-        """Start visible local dictation into preview after tray opt-in. Returns no transcript."""
+        """Start local live typing after tray opt-in. Stop finishes pending words. Returns no transcript."""
         return send("listen")
 
     @server.tool()

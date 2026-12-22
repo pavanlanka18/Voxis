@@ -69,3 +69,13 @@ def test_rejected_input(api):
     api.SendInput.side_effect = None
     api.SendInput.return_value = 0
     assert not insertion.insert_text("original", "draft")
+
+
+@pytest.mark.parametrize("ctrl", [0xA2, 0xA3])
+def test_live_ctrl_space_batch(api, ctrl):
+    api.GetAsyncKeyState.side_effect = lambda key: 0x8000 if key in (17, 32, ctrl) else 0
+    assert not insertion.insert_text("original", "a")
+    assert insertion.insert_text("original", "a", push_held=True)
+    _, events, _ = api.SendInput.call_args.args
+    assert [e.payload.key.vk for e in events] == [ctrl, 0, 0, ctrl]
+    assert [e.payload.key.flags & 2 for e in events] == [2, 0, 2, 0]

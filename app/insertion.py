@@ -63,19 +63,37 @@ class Input(ct.Structure):
     _fields_ = [("kind", ct.c_uint32), ("payload", Payload)]
 
 
-def insert_text(target, text):
+def insert_text(target, text, *, push_held=False):
     if not target or not text or not text.isprintable():
         return False
-    units = memoryview(text.encode("utf-16-le")).cast("H")
-    inputs = (Input * (len(units) * 2))()
-    for i, unit in enumerate(units):
-        for offset, flags in enumerate((4, 6)):  # KEYEVENTF_UNICODE, then KEYUP
-            item = inputs[2 * i + offset]
-            item.kind = 1
-            item.payload.key = Keyboard(0, unit, flags, 0, 0)
     api = ct.windll.user32
     if focused_target() != target:
         return False
-    if any(api.GetAsyncKeyState(k) & 0x8000 for k in (16, 17, 18, 91, 92)):
+    if any(api.GetAsyncKeyState(k) & 0x8000 for k in (16, 18, 91, 92)):
+        return False
+    ctrl = None
+    if api.GetAsyncKeyState(17) & 0x8000:
+        if not push_held or not api.GetAsyncKeyState(0x20) & 0x8000:
+            return False
+        sides = [k for k in (0xA2, 0xA3) if api.GetAsyncKeyState(k) & 0x8000]
+        if len(sides) != 1:
+            return False
+        ctrl = sides[0]
+    units = memoryview(text.encode("utf-16-le")).cast("H")
+    pad = int(ctrl is not None)
+    inputs = (Input * (len(units) * 2 + 2 * pad))()
+    if ctrl:
+        # One ordered SendInput batch. Undo only the held shortcut modifier
+        # for the Unicode packets, then restore the same side of Ctrl.
+        extended = int(ctrl == 0xA3)
+        for index, flags in ((0, extended | 2), (-1, extended)):
+            inputs[index].kind = 1
+            inputs[index].payload.key = Keyboard(ctrl, 0, flags, 0, 0)
+    for i, unit in enumerate(units):
+        for offset, flags in enumerate((4, 6)):  # KEYEVENTF_UNICODE, then KEYUP
+            item = inputs[pad + 2 * i + offset]
+            item.kind = 1
+            item.payload.key = Keyboard(0, unit, flags, 0, 0)
+    if ctrl and not api.GetAsyncKeyState(ctrl) & 0x8000:
         return False
     return api.SendInput(len(inputs), inputs, ct.sizeof(Input)) == len(inputs)

@@ -77,13 +77,13 @@ Exit running instances, rerun setup, and use the [dictation instructions](README
 - [ ] **P2-01** Start without a model. Dictation explains how to obtain it. Playback remains usable.
 - [ ] **P2-02** Install the model, disconnect the network, and dictate “Create a folder named blue river” on CPU. An editable transcript appears without intentional rewriting or sending.
 - [ ] **P2-03** Start idle, then test both the microphone button and push-to-talk. The mic is initially off, the recording indicator tracks capture, and stopping or releasing the key releases the mic.
-- [ ] **P2-04** Cancel during recording and discard a finished preview. Neither action inserts, sends, or copies text. No recording remains on disk.
+- [ ] **P2-04** In preview mode cancel during recording and discard a finished preview. Neither action inserts, sends, or copies text. No recording remains on disk.
 - [ ] **P2-05** Edit a preview, copy it, and paste into a scratch document. The edited text matches exactly. The original transcript was never auto-submitted.
 - [ ] **P2-06** Deny microphone permission or disconnect the device. A useful error appears, recording ends, and Play sample still works.
 - [ ] **P2-07** Record silence, then make two separate short recordings. No stale draft is reused and the microphone is released between attempts.
 - [ ] **P2-08** Start recording from the playback bar while speech is active. Playback stops. Leave capture running for two minutes. The mic releases automatically and the app processes the recording.
 - [ ] **P2-09** Cancel during transcription, then wait for the original job to finish. No preview reappears. Start a new recording and check that only its result appears.
-- [ ] **P2-10** In a separate idle Windows Terminal tab, hold Ctrl+Space, dictate a harmless phrase, then release both keys. Verify one insertion at the cursor, no Enter, no clipboard change and no preview. Repeat in an editable desktop field.
+- [ ] **P2-10** In a separate idle Windows Terminal tab, hold Ctrl+Space, dictate a harmless phrase, then release both keys. Verify live words before release, final words once on release, no stuck Ctrl, no Enter, no clipboard change and no preview. Repeat in an editable desktop field.
 - [ ] **P2-11** Change windows during capture, then return. Repeat during transcription. Expect preview only and no text in either window.
 - [ ] **P2-12** Disable direct mode in the tray and repeat the shortcut. Only the preview opens. Repeat with direct mode enabled in a password-marked test field using synthetic speech.
 
@@ -97,6 +97,7 @@ Run `.\.venv\Scripts\python.exe -m pytest -v tests/test_mcp.py` for the isolated
 - [ ] **P3-02** Invoke `/voxis read this for me` twice. Each explicit request reads the preceding completed reply once in full, even if already heard.
 - [ ] **P3-03** Request a missing, ambiguous, or other session's reply. Each produces no speech and exposes no other conversation.
 - [ ] **P3-04** Invoke `/voxis listen` before and after microphone opt-in. Only the approved attempt starts visible dictation. Cancel releases the mic.
+- [ ] **P3-04a** Invoke `$voxis listen`, speak for ten seconds and click ■. Verify progressive insertion without Enter. On a focus change only pending words should go to preview. Test Escape or × separately. Earlier text must remain and no further words should appear.
 - [ ] **P3-05** Invoke `/voxis start` in session A. Only new completed replies from A play. Session B stays silent.
 - [ ] **P3-06** Invoke `/voxis stop` mid-reading. Speech stops. A later eligible reply still plays while automatic reading is enabled.
 - [ ] **P3-07** Test `/voxis off` during queued speech and separately during recording. Speech and capture stop, the queue clears, and new replies stay silent until re-enabled.
@@ -104,6 +105,12 @@ Run `.\.venv\Scripts\python.exe -m pytest -v tests/test_mcp.py` for the isolated
 - [ ] **P3-09** Stop the tray app, then request playback. The client reports unavailability without hanging. Reconnect after restart and verify a new request succeeds.
 
 ## Phase 4 — Real agent integrations
+
+- [ ] **P4-AUTO** In thread A run `$voxis start`. Check the active count. Only subsequent completed replies should play. Leave B off, then enable B. Use ten replies per thread, including repeated text with distinct IDs. Test Skip, Stop, cancellation, off in A, then disable all from the tray. Check no previous history plays after re-enabling.
+
+- [ ] **P4-CLI** Install the skill, open a fresh Codex CLI session and confirm Voxis in `/skills`. Ask for a unique short sentence, then enter `$voxis read this for me`. Verify that only that sentence plays once. Repeat with a fresh sentence and a natural request. Verify listen with permission disabled and enabled. Test stop during speech and off during recording. Start should read only future explicitly supplied replies.
+
+- [ ] **P4-00** With the tray running and Voxis registered in Codex, run `.\.venv\Scripts\python.exe tools\check_codex.py`. Verify the empty-session response, reply acceptance, and Queued response. Confirm the synthetic sentence is heard exactly once.
 
 Repeat for each agent and version, beginning with Codex CLI and ChatGPT Web. Record capture method, supported commands, insertion support, and limitations separately. Label unreliable integrations **manual-only** and test their fallback.
 

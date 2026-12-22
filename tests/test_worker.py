@@ -1,6 +1,8 @@
 from queue import Queue
 from threading import Event
 
+import pytest
+
 from app.speech import SpeechWorker
 
 
@@ -41,7 +43,8 @@ def test_stop_waits_for_silence_and_discards_queue(monkeypatch):
         worker.close()
 
 
-def test_worker_interrupts_and_restarts(monkeypatch):
+@pytest.mark.parametrize("skip", [False, True])
+def test_worker_interrupts_and_restarts(monkeypatch, skip):
     started = Queue()
 
     class Voice:
@@ -58,10 +61,13 @@ def test_worker_interrupts_and_restarts(monkeypatch):
         worker.play("First")
         assert started.get(timeout=2) == ("First", 17)
         worker.play("Queued")
-        worker.stop()
-        worker.play("First")
+        if skip:
+            worker.skip()
+        else:
+            worker.stop()
+            worker.play("First")
         assert started.get(timeout=2) == (" ", 19)
-        assert started.get(timeout=2) == ("First", 17)
+        assert started.get(timeout=2) == ("Queued" if skip else "First", 17)
     finally:
         worker.close()
     assert not worker.thread.is_alive()
