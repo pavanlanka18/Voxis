@@ -5,6 +5,7 @@ from PySide6.QtCore import QObject, Signal, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QMenu, QStyle, QSystemTrayIcon
 
 from adapters.demo import events, SAMPLE
+from app.bridge import Bridge, tray_action
 from app.controls import Hotkeys, PlaybackBar, PUSH_KEY
 from app.draft import Draft
 from app.playback import Playback
@@ -80,6 +81,13 @@ def main():
     stop = action("Stop\tCtrl+Alt+S", worker.stop)
     replay = action("Replay\tCtrl+Alt+R", playback.replay)
     draft = Draft(worker.stop, lambda message: tray.showMessage("Voxis", message))
+    microphone = menu.addAction("Allow agents to start dictation")
+    microphone.setCheckable(True)
+    bridge = Bridge(lambda command, text: tray_action(
+        command, text, playback, draft, microphone.isChecked))
+    if not bridge.isListening():
+        microphone.setEnabled(False)
+        menu.addAction("Agent connection unavailable").setEnabled(False)
     direct = menu.addAction(f"Type at cursor on {PUSH_KEY}")
     direct.setCheckable(True)
     direct.setChecked(True)
@@ -101,6 +109,7 @@ def main():
     tray.setToolTip("Voxis")
     tray.show()
     app.aboutToQuit.connect(keys.close)
+    app.aboutToQuit.connect(bridge.close)
     app.aboutToQuit.connect(tray.hide)
     app.aboutToQuit.connect(draft.shutdown)
     app.aboutToQuit.connect(worker.close)

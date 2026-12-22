@@ -91,6 +91,8 @@ Exit running instances, rerun setup, and use the [dictation instructions](README
 
 Use the local MCP test client with two sessions containing distinct synthetic replies. Test the actions directly before testing agent-specific syntax.
 
+Run `.\.venv\Scripts\python.exe -m pytest -v tests/test_mcp.py` for the isolated bridge and session tests. For manual checks use the [MCP tool names](README.md#connect-codex-cli-to-voxis) corresponding to the planned commands below. Supply synthetic final replies with `voxis_reply`. Test two Windows accounts separately for P3-01.
+
 - [ ] **P3-01** Connect through standard input/output and the current user's named pipe. A valid local client works. A different Windows account cannot access the pipe.
 - [ ] **P3-02** Invoke `/voxis read this for me` twice. Each explicit request reads the preceding completed reply once in full, even if already heard.
 - [ ] **P3-03** Request a missing, ambiguous, or other session's reply. Each produces no speech and exposes no other conversation.

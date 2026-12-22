@@ -36,9 +36,10 @@ Prototype implemented at the user's request while Phase 1 live checks remain ope
 
 ## Phase 3 — Let agents invoke Voxis
 
-- [ ] Build a local MCP server using standard input and output. Connect it to the running tray app through a Windows named pipe restricted to the current user.
-- [ ] Expose actions to read, stop, start dictation, enable automatic reading for a session, and turn Voxis off. Treat reply text as data and never execute it.
-- [ ] Test with a local client. Keep sessions separate and report unavailable actions clearly. MCP alone does not provide chat history, slash commands, or access to an input box.
+- [x] Build a local MCP server using standard input and output. Connect it to the running tray app through a Windows named pipe restricted to the current user.
+- [x] Expose actions to read, stop, start dictation, enable automatic reading for a session, and turn Voxis off. Treat reply text as data and never execute it.
+- [x] Test with a local client. Keep sessions separate and report unavailable actions clearly. MCP alone does not provide chat history, slash commands, or access to an input box.
+- [ ] Verify access denial from another Windows account and test live tray actions. See [setup and tool names](README.md#connect-codex-cli-to-voxis).
 
 | Requested command | Expected behavior where supported |
 | --- | --- |

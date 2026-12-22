@@ -2,7 +2,33 @@
 
 Voxis is a planned Windows tray app for listening to AI replies and dictating prompts. The goal is to use one local voice engine across multiple AI tools while you work.
 
-**Project status — Phase 2 prototype, pending Windows verification.** The tray app supports playback, direct dictation into compatible Windows inputs, and editable previews. Agent connections are planned for later phases.
+**Project status — Phase 3 local MCP prototype.** The tray app supports playback, dictation, and local tool calls. Automatic extraction of replies from real agents is still pending.
+
+## Connect Codex CLI to Voxis
+
+Exit the old tray app, run `.\setup.ps1` from the repository root, and start `.\.venv\Scripts\python.exe -m app`. Keep that terminal open. In another PowerShell tab at the same project root, register the server once:
+
+```powershell
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+$server = (Resolve-Path .\voxis_mcp.py).Path
+codex mcp add voxis -- $python $server
+codex mcp list
+```
+
+Start a new Codex session. For a synthetic smoke test, ask it to call `voxis_reply` with message ID `demo-1` and text `Voxis is connected.`, then call `voxis_read`. To unregister, run `codex mcp remove voxis`.
+
+| MCP tool | Behavior |
+| --- | --- |
+| `voxis_reply(message_id, text)` | Accept an exact completed assistant reply from the client. Keep only the latest text and deduplicate IDs. |
+| `voxis_read(message_id?)` | Read that reply again. Missing or mismatched references stay silent. |
+| `voxis_start()` | Read future replies supplied by this client automatically. |
+| `voxis_stop()` | Stop desktop playback and clear the shared queue. |
+| `voxis_listen()` | Start visible local preview dictation only after **Allow agents to start dictation** is checked in the tray. The transcript stays local. |
+| `voxis_off()` | Disable automatic reading for this connection, forget its last reply, and stop shared playback and active capture. |
+
+Use one stdio server process per conversation. Clients sharing a process share its latest reply and automatic reading setting. The named pipe is restricted to the current Windows user. Only enable microphone access when you trust local clients. The tray permission resets on exit.
+
+MCP does not supply previous chat messages or create slash commands. The client must supply original completed text and a stable ID. Voxis cannot independently verify that text against chat history. Use clipboard reading when an integration cannot provide it. Speech and microphone actions are shared across the desktop.
 
 ## Try local dictation
 
